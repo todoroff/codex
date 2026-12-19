@@ -648,7 +648,7 @@ fn collect_paths(paths: impl IntoIterator<Item = PathBuf>) -> Result<NativePaths
         .collect()
 }
 
-fn inaccessible_volume(error: &std::io::Error) -> bool {
+pub(super) fn inaccessible_volume(error: &std::io::Error) -> bool {
     if matches!(
         error.kind(),
         std::io::ErrorKind::PermissionDenied
@@ -666,6 +666,12 @@ fn inaccessible_volume(error: &std::io::Error) -> bool {
         use windows_sys::Win32::Foundation::ERROR_NO_MEDIA_IN_DRIVE;
         use windows_sys::Win32::Foundation::ERROR_NOT_READY;
         use windows_sys::Win32::Foundation::ERROR_UNRECOGNIZED_VOLUME;
+        use windows_sys::Win32::Foundation::FVE_E_LOCKED_VOLUME;
+
+        // A locked BitLocker drive still has a letter. read_dir returns the full HRESULT.
+        if error.raw_os_error() == Some(FVE_E_LOCKED_VOLUME) {
+            return true;
+        }
         // Windows assigns drive letters even when the media has no readable filesystem.
         matches!(
             error.raw_os_error().map(|code| code as u32),

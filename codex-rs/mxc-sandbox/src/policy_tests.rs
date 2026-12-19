@@ -1056,6 +1056,21 @@ fn narrowing_one_volume_keeps_the_other_volume_root_grant() -> Result<()> {
 
 #[cfg(windows)]
 #[test]
+fn volume_probe_distinguishes_bitlocker_lock_from_io_failure() {
+    use std::io::Error;
+    use windows_sys::Win32::Foundation::ERROR_CRC;
+    use windows_sys::Win32::Foundation::FVE_E_LOCKED_VOLUME;
+
+    use crate::policy::inaccessible_volume;
+
+    let locked = Error::from_raw_os_error(FVE_E_LOCKED_VOLUME);
+    let crc = Error::from_raw_os_error(ERROR_CRC as i32);
+    assert!(inaccessible_volume(&locked));
+    assert!(!inaccessible_volume(&crc));
+}
+
+#[cfg(windows)]
+#[test]
 fn volume_enumeration_uses_windows_identity_for_read_write_overrides() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let root = canonical_root(&temp)?;
